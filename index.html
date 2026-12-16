@@ -72,7 +72,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 #crumb{display:flex;align-items:center;gap:2px;color:var(--mute);font-size:12px}
 #crumb input{width:150px;background:none;border:1px solid transparent;padding:2px 5px;color:var(--ink);font-weight:600}
 #crumb input:hover,#crumb input:focus{border-color:var(--line2)}
-#crumb{position:relative}.pbtn{color:var(--mute);border-radius:6px;padding:2px 5px;display:inline-flex;align-items:center}.pbtn:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#crumb{position:relative}#saveState{font-size:11px;color:var(--mute);margin-left:6px;white-space:nowrap}#saveState.dirty{color:var(--acc2)}.pbtn{color:var(--mute);border-radius:6px;padding:2px 5px;display:inline-flex;align-items:center}.pbtn:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 #projMenu{position:absolute;top:32px;left:50%;transform:translateX(-50%);width:360px;max-height:440px;overflow-y:auto;background:rgba(19,19,23,.98);backdrop-filter:blur(16px);border:1px solid var(--line2);border-radius:14px;padding:10px;z-index:30;box-shadow:0 20px 50px rgba(0,0,0,.55);color:var(--ink)}
 #projMenu[hidden]{display:none}
 #projMenu .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#projMenu .ph b{font-size:13px}
@@ -96,9 +96,10 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 <div id="frame"><div id="app">
 <header id="top">
   <div id="brand"><i><svg class="i" style="width:12px;height:12px"><use href="#i-play"/></svg></i>Video Studio</div>
-  <div id="crumb"><button id="bProj" class="pbtn" aria-haspopup="true" aria-expanded="false">Projects</button>/<input id="pname" aria-label="Project name" value="Campaign video"><button id="bProj2" class="pbtn" aria-label="Show all projects"><svg class="i" style="width:13px;height:13px"><use href="#i-chev"/></svg></button><div id="projMenu" hidden></div></div>
+  <div id="crumb"><button id="bProj" class="pbtn" aria-haspopup="true" aria-expanded="false">Projects</button>/<input id="pname" aria-label="Project name" value="Campaign video"><button id="bProj2" class="pbtn" aria-label="Show all projects"><svg class="i" style="width:13px;height:13px"><use href="#i-chev"/></svg></button><span id="saveState" aria-live="polite"></span><div id="projMenu" hidden></div></div>
   <div id="topR">
     <button id="bInstall" class="txtb" hidden>Install as app</button>
+    <button class="txtb" id="bSave" title="Save (Ctrl+S)">Save</button>
     <button class="txtb" id="bNew">New</button>
     <button class="sq" id="bUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg class="i"><use href="#i-undo"/></svg></button>
     <button class="sq" id="bRedo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg class="i"><use href="#i-redo"/></svg></button>
@@ -311,7 +312,14 @@ input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;bac
 #dlg .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:10px}
 #dlg .acts button{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line2)}
 #dlg .acts .pri{background:var(--grad);border:0;color:#fff;font-weight:700}
+#xdlg{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:19;padding:16px}
+#xd{background:var(--card);border:1px solid var(--line2);border-radius:16px;padding:18px;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.6);max-height:92vh;overflow:auto}
+#xd h3{margin:0 0 12px;font-size:16px}#xd .xr{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;align-items:center;margin-bottom:9px}#xd .xr>span{font-size:11.5px;color:var(--mute)}#xd .xr[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:3px;background:var(--in);border:1px solid var(--line);border-radius:10px;padding:2px}
+.seg button{flex:1 1 auto;padding:5px 8px;border-radius:8px;font-size:11.5px;color:var(--mute);white-space:nowrap}.seg button.on{background:rgba(242,103,34,.14);color:var(--ink);box-shadow:inset 0 0 0 1px var(--acc)}
+#xd .acts{display:flex;gap:6px;justify-content:flex-end;margin-top:12px}#xd .acts button{height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--line2)}#xd .acts .pri{background:var(--grad);border:0;color:#fff;font-weight:700}
 </style>
+<div id="xdlg"><div id="xd"></div></div>
 <div id="dlg"><div><h3 id="dT"></h3><p id="dP" class="note"></p><div class="bar" id="dBar" hidden><i id="dFill"></i></div><div class="acts" id="dA"></div></div></div>
 
 <script>
@@ -407,12 +415,12 @@ let idb=null;
 const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open('bentleys-video-studio',1);q.onupgradeneeded=()=>{q.result.createObjectStore('media',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 const tx_=(st,mode,fn)=>new Promise(r=>{if(!idb)return r(null);try{const t=idb.transaction(st,mode),s=t.objectStore(st),q=fn(s);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>r(null)}catch(e){r(null)}});
 const ser=()=>JSON.stringify(P,(k,v)=>k[0]==='_'?undefined:v);
-let saveT,curId=null;const persist=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,500)};
+let saveT,curId=null;const saveSt=(t,d)=>{const e=$('#saveState');if(e){e.textContent=t;e.classList.toggle('dirty',!!d)}};const persist=()=>{saveSt('Saving…',1);clearTimeout(saveT);saveT=setTimeout(saveNow,500)};
 const frameThumbSmall=()=>{try{const c=document.createElement('canvas'),[W,H]=dims();c.width=112;c.height=Math.round(112*H/W);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return''}};
 async function getIndex(){const r=await tx_('kv','readonly',s=>s.get('projects'));try{return r?JSON.parse(r):[]}catch(e){return[]}}
 const putIndex=idx=>tx_('kv','readwrite',s=>s.put(JSON.stringify(idx),'projects'));
 async function saveNow(){if(!idb||!curId||!P)return;const data=ser();await tx_('kv','readwrite',s=>s.put(data,'p:'+curId));const idx=await getIndex();
-  const meta={id:curId,name:P.name||'Untitled',updated:Date.now(),aspect:P.aspect,thumb:frameThumbSmall(),dur:total()},i=idx.findIndex(x=>x.id===curId);if(i>=0)idx[i]=meta;else idx.unshift(meta);await putIndex(idx)}
+  const meta={id:curId,name:P.name||'Untitled',updated:Date.now(),aspect:P.aspect,thumb:frameThumbSmall(),dur:total()},i=idx.findIndex(x=>x.id===curId);if(i>=0)idx[i]=meta;else idx.unshift(meta);await putIndex(idx);saveSt(idb?'Saved':'Not saved: this browser blocks storage',!idb)}
 async function flushSave(){clearTimeout(saveT);await saveNow()}
 async function openProject(id){await flushSave();const d=await tx_('kv','readonly',s=>s.get('p:'+id));if(!d)return status('Could not open that project');
   if(playing)stop();try{P=migrate(JSON.parse(d))}catch(e){return status('That project could not be read')}curId=id;tx_('kv','readwrite',s=>s.put(id,'last'));undo=[];redo=[];T=0;sel=null;tab=null;$('#pname').value=P.name||'';setAspect();renderPanel();changed()}
@@ -453,7 +461,7 @@ function audioEl(a){let el=audioEls.get(a.id);const m=media.get(a.mediaId);if(!m
   if(!el||el._src!==m.url){el=new Audio(m.url);el._src=m.url;el.preload='auto';audioEls.set(a.id,el);route(el)}return el}
 
 /* ================= model ================= */
-const dims=()=>ASPECT[P.aspect]||ASPECT['16:9'];
+let EXS=1;const dims=()=>{const a=ASPECT[P.aspect]||ASPECT['16:9'];return EXS===1?a:[Math.round(a[0]*EXS/2)*2,Math.round(a[1]*EXS/2)*2]};
 const spd=c=>c.speed||1;
 const len=c=>c.kind==='media'&&c.type==='video'?Math.max(0.1,(c.out-c.in)/spd(c)):c.dur;
 const olen=o=>o.type==='video'?Math.max(0.1,o.out-o.in):o.dur;
@@ -621,10 +629,10 @@ function sync(t,play){layout();const seen=new Set();
     const tg=a.in+lt;if(Math.abs(el.currentTime-tg)>0.3)el.currentTime=tg;
     let v=a.vol;if(a.fadeIn>0&&lt<a.fadeIn)v*=lt/a.fadeIn;if(a.fadeOut>0&&L-lt<a.fadeOut)v*=(L-lt)/a.fadeOut;el.volume=clamp(v);
     if(el.paused)el.play().catch(()=>{})}}
-function loop(){if(!playing)return;T=s0+(performance.now()-t0)/1000;const end=total();
+function loop(){if(!playing)return;T=s0+(performance.now()-t0)/1000;const end=exporting&&exporting.end!=null?exporting.end:total();
   if(T>=end){if(loopOn&&!exporting){T=0;t0=performance.now();s0=0;sync(0,true)}else{T=end;stop();if(exporting)exporting.done();draw(T);return}}
   if(stopAt!=null&&T>=stopAt&&!exporting){stopAt=null;stop();draw(T);return}
-  sync(T,true);draw(T);if(exporting)exporting.prog(T/end);
+  sync(T,true);draw(T);if(exporting)exporting.prog((T-(exporting.start||0))/Math.max(.01,end-(exporting.start||0)));
   const sc=$('#sc'),x=T*pps;if(x>sc.scrollLeft+sc.clientWidth-30)sc.scrollLeft=x-60;
   requestAnimationFrame(loop)}
 const setPlayIcon=()=>{$('#bPlay').innerHTML=ico(playing?'pause':'play');$('#bPlay').setAttribute('aria-label',playing?'Pause':'Play')};
@@ -906,28 +914,58 @@ const close=()=>{$('#dlg').style.display='none'};
 
 /* ================= export ================= */
 let downloads=null;
-async function exportVideo(){if(!P.clips.length&&!P.texts.length)return status('Add something to the timeline first');
-  if(P.clips.some(c=>c.kind==='ph'))return ask('Some clip boxes are still empty','Grey “Add your clip here” boxes will show in the video. Fill them from Media first, or export anyway.',[['Cancel'],['Export anyway',()=>doExport(),1]]);
-  doExport()}
-async function doExport(){
-  if(typeof MediaRecorder==='undefined'||!cv.captureStream)return ask('Export not supported','This browser cannot record video. Use Microsoft Edge or Google Chrome on a computer.',[['OK']]);
+const XQ={standard:[.07,'Standard'],high:[.13,'High'],max:[.22,'Maximum']},XR={720:'720p',1080:'1080p (recommended)',1440:'1440p (sharper, heavier)'};
+let XO=(()=>{try{return JSON.parse(localStorage.getItem('vs-export'))||{}}catch(e){return{}}})();
+function vmime(fmt){const t=fmt==='webm'?['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']:['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'];return typeof MediaRecorder==='undefined'?null:t.find(x=>MediaRecorder.isTypeSupported(x))}
+function amime(){return typeof MediaRecorder==='undefined'?null:['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(x=>MediaRecorder.isTypeSupported(x))}
+const baseName=()=>{const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');return(ds+' - '+(P.name||'Video').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()).replace(/\s+/g,' ')};
+async function saveBlob(blob,fn){if(!downloads){const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),60000);close();status('Saved '+fn+' to your Downloads');return}
+  try{await downloads.save({filename:fn,data:blob});close();status('Saved '+fn)}catch(err){$('#dP').textContent=err&&err.code==='declined'?'Save cancelled.':'Could not save the file ('+(err&&err.code||'error')+'). Try again.'}}
+function exportVideo(){if(!P.clips.length&&!P.texts.length&&!P.audio.length)return status('Add something to the timeline first');
+  stop();const end=+total().toFixed(1),o={what:'video',fmt:vmime('mp4')?'mp4':'webm',res:1080,fps:30,q:'high',...XO,from:0,to:end,name:baseName()};
+  const[aw,ah]=ASPECT[P.aspect]||ASPECT['16:9'],rl=r=>{const k=r/1080;return Math.round(aw*k/2)*2+'×'+Math.round(ah*k/2)*2};
+  const seg=(n,opts,v)=>`<div class="seg" data-x="${n}">${opts.map(([k,l])=>`<button type="button" data-v="${k}" class="${String(v)===String(k)?'on':''}">${l}</button>`).join('')}</div>`;
+  const ph=P.clips.some(c=>c.kind==='ph');
+  $('#xd').innerHTML=`<h3>Export</h3>
+   <div class="xr"><span>Export</span>${seg('what',[['video','Video'],['audio','Audio only'],['image','Still image']],o.what)}</div>
+   <div class="xr xv"><span>Format</span>${seg('fmt',[['mp4','MP4'+(vmime('mp4')?'':' (not available)')],['webm','WebM']],o.fmt)}</div>
+   <div class="xr xres"><span>Resolution</span>${seg('res',Object.keys(XR).map(r=>[r,r+'p']),o.res)}</div>
+   <div class="xr xv"><span>Frame rate</span>${seg('fps',[[24,'24 fps'],[30,'30 fps'],[60,'60 fps']],o.fps)}</div>
+   <div class="xr xv"><span>Quality</span>${seg('q',Object.entries(XQ).map(([k,v])=>[k,v[1]]),o.q)}</div>
+   <div class="xr xa"><span>Part</span><div class="two"><label class="f"><span>From (s)</span><input id="xFrom" type="number" min="0" step="0.1" value="${o.from}"></label><label class="f"><span>To (s)</span><input id="xTo" type="number" min="0" step="0.1" value="${o.to}"></label></div></div>
+   <div class="xr"><span>File name</span><input id="xName" value="${esc(o.name)}"></div>
+   <p class="note" id="xEst"></p>${ph?'<p class="note" style="color:var(--acc2)">Some grey “Add your clip here” boxes are still empty and will show in the export.</p>':''}
+   <div class="acts"><button data-x-cancel>Cancel</button><button class="pri" data-x-go>Export</button></div>`;
+  const upd=()=>{const w=o.what,X=$('#xd');X.querySelectorAll('.xv').forEach(e=>e.hidden=w!=='video');X.querySelectorAll('.xres').forEach(e=>e.hidden=w==='audio');X.querySelectorAll('.xa').forEach(e=>e.hidden=w==='image');
+    const from=+$('#xFrom').value||0,to=Math.min(end,+$('#xTo').value||end),dur=Math.max(0,to-from),k=o.res/1080,px=aw*k*ah*k;
+    let mb=w==='video'?(px*o.fps*XQ[o.q][0]+160e3)*dur/8/1048576:w==='audio'?192e3*dur/8/1048576:px*3/1048576*.4;
+    $('#xEst').textContent=(w!=='audio'?rl(o.res)+' pixels. ':'')+(w==='image'?`Saves the frame at the playhead (${fmt(T)}) as a PNG picture, about ${mb.toFixed(1)} MB.`:`Takes about ${Math.ceil(dur)} seconds, because it records in real time. Estimated size ${mb<1?'under 1':mb.toFixed(0)} MB.`+(w==='video'&&(o.res>1080||o.fps>30)?' Higher settings need a fast computer, or the video may stutter.':''))};
+  $('#xd').onclick=e=>{const b=e.target.closest('button');if(!b)return;const sg=b.closest('.seg');
+    if(sg){o[sg.dataset.x]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;sg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));upd();return}
+    if('xCancel' in b.dataset){$('#xdlg').style.display='none';return}
+    if('xGo' in b.dataset){if(o.what==='audio'&&!P.audio.length&&!P.clips.some(c=>c.type==='video')&&!P.overlays.some(x=>x.type==='video')){$('#xEst').textContent='There is no sound on the timeline yet. Add music, a voiceover or a video clip first.';return}o.from=clamp(+$('#xFrom').value||0,0,end);o.to=clamp(+$('#xTo').value||end,o.from+.1,end);o.name=$('#xName').value.replace(/[^\p{L}\p{N} ._()-]/gu,'').trim()||baseName();
+      XO={what:o.what,fmt:o.fmt,res:o.res,fps:o.fps,q:o.q};try{localStorage.setItem('vs-export',JSON.stringify(XO))}catch(e){}
+      $('#xdlg').style.display='none';doExport(o)}};
+  $('#xd').oninput=upd;upd();$('#xdlg').style.display='flex'}
+async function doExport(o){
+  const ext0=o.what==='audio'?null:o.fmt;
+  if(o.what==='image'){EXS=o.res/1080;draw(T);const blob=await new Promise(r=>cv.toBlob(r,'image/png'));EXS=1;draw(T);fitCanvas();
+    const fn=o.name+' frame '+fmt2(T).replace(':','m')+'s.png';ask('Your picture is ready',fn+' · '+(blob.size/1048576).toFixed(1)+' MB',[['Close'],['Save picture',()=>saveBlob(blob,fn),1,1]]);return}
+  if(typeof MediaRecorder==='undefined'||!cv.captureStream)return ask('Export not supported','This browser cannot record. Use Microsoft Edge or Google Chrome on a computer.',[['OK']]);
   ensureAudio();stop();const keepLoop=loopOn;loopOn=false;
-  const types=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
-  const mime=types.find(t=>MediaRecorder.isTypeSupported(t));if(!mime){loopOn=keepLoop;return ask('Export not supported','This browser cannot record MP4 or WebM video.',[['OK']])}
-  const ext=mime.includes('mp4')?'mp4':'webm',[W,H]=dims();
-  const stream=new MediaStream([...cv.captureStream(30).getVideoTracks(),...(DEST?DEST.stream.getAudioTracks():[])]);
-  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:W*H>2e6?10e6:6e6,audioBitsPerSecond:160e3}),chunks=[];
+  const mime=o.what==='audio'?amime():vmime(o.fmt)||vmime(o.fmt==='mp4'?'webm':'mp4');if(!mime){loopOn=keepLoop;return ask('Export not supported','This browser cannot record this format.',[['OK']])}
+  const ext=o.what==='audio'?(mime.includes('mp4')?'m4a':'webm'):(mime.includes('mp4')?'mp4':'webm');
+  if(o.what==='video'){EXS=o.res/1080}const[W,H]=dims();draw(o.from);
+  const tracks=o.what==='audio'?[...(DEST?DEST.stream.getAudioTracks():[])]:[...cv.captureStream(o.fps).getVideoTracks(),...(DEST?DEST.stream.getAudioTracks():[])];
+  const rec=new MediaRecorder(new MediaStream(tracks),{mimeType:mime,videoBitsPerSecond:Math.round(W*H*o.fps*XQ[o.q][0]),audioBitsPerSecond:o.what==='audio'?192e3:160e3}),chunks=[];
   rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};let cancelled=false;
-  ask('Exporting '+fmt(total()),'Recording in real time at '+W+'×'+H+'. Keep this window open and visible until it finishes.',[['Cancel',()=>{cancelled=true;stop();rec.state!=='inactive'&&rec.stop();exporting=null;loopOn=keepLoop;close()},0,1]],true);
-  T=0;sync(0,false);draw(0);await new Promise(r=>setTimeout(r,400));if(cancelled)return;
-  exporting={prog:p=>{$('#dFill').style.width=(p*100).toFixed(1)+'%'},done:()=>{exporting=null;loopOn=keepLoop;setTimeout(()=>rec.state!=='inactive'&&rec.stop(),250)}};
-  rec.onstop=()=>{if(cancelled)return;const blob=new Blob(chunks,{type:mime.split(';')[0]});
-    const d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
-    const fn=(ds+' - '+(P.name||'Video').replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+' '+P.aspect.replace(':','x')+'.'+ext).replace(/\s+/g,' ');
-    $('#dFill').style.width='100%';
-    ask('Your video is ready',fn+' · '+(blob.size/1048576).toFixed(1)+' MB'+(ext==='webm'?' · WebM (this browser cannot record MP4; most platforms accept WebM)':''),[['Close'],['Save video',async()=>{
-      if(!downloads){const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),60000);close();status('Saved '+fn+' to your Downloads');return}
-      try{await downloads.save({filename:fn,data:blob});close();status('Saved '+fn)}catch(err){$('#dP').textContent=err&&err.code==='declined'?'Save cancelled.':'Could not save the file ('+(err&&err.code||'error')+'). Try again.'}},1,1]],true)};
+  const restore=()=>{EXS=1;loopOn=keepLoop;draw(T);fitCanvas()};
+  ask('Exporting '+fmt(o.to-o.from),(o.what==='audio'?'Recording the sound':'Recording at '+W+'×'+H+', '+o.fps+' fps')+' in real time. Keep this window open and visible until it finishes.',[['Cancel',()=>{cancelled=true;stop();rec.state!=='inactive'&&rec.stop();exporting=null;restore();close()},0,1]],true);
+  T=o.from;sync(T,false);draw(T);await new Promise(r=>setTimeout(r,400));if(cancelled)return;
+  exporting={start:o.from,end:o.to,prog:p=>{$('#dFill').style.width=(clamp(p)*100).toFixed(1)+'%'},done:()=>{exporting=null;setTimeout(()=>rec.state!=='inactive'&&rec.stop(),250)}};
+  rec.onstop=()=>{restore();if(cancelled)return;const blob=new Blob(chunks,{type:mime.split(';')[0]});if(!blob.size)return ask('Nothing was recorded','The export came out empty. Keep this window open and visible while exporting, then try again.',[['OK']]);
+    const fn=o.name+(o.what==='video'?' '+P.aspect.replace(':','x')+' '+H+'p':'')+'.'+ext;$('#dFill').style.width='100%';
+    ask(o.what==='audio'?'Your audio is ready':'Your video is ready',fn+' · '+(blob.size/1048576).toFixed(1)+' MB'+(ext==='webm'&&o.fmt==='mp4'?' · This browser could not record MP4, so it is WebM':''),[['Close'],[o.what==='audio'?'Save audio':'Save video',()=>saveBlob(blob,fn),1,1]],true)};
   rec.start(500);play()}
 
 /* ================= misc ================= */
@@ -951,6 +989,7 @@ const edges=()=>{layout();return[0,...P.clips.map(c=>c._s+len(c))]};
 $('#bPrev').addEventListener('click',()=>{const e=edges().filter(x=>x<T-0.05);seek(e.length?e[e.length-1]:0)});
 $('#bNext').addEventListener('click',()=>{const e=edges().find(x=>x>T+0.05);seek(e??total())});
 $('#bExport').addEventListener('click',exportVideo);
+$('#bSave').addEventListener('click',async()=>{await flushSave();status(idb?'Saved “'+(P.name||'Untitled')+'”. Find it any time under Projects':'This browser is blocking storage, so projects can’t be saved here')});
 $('#bNew').addEventListener('click',()=>{newProject();status('New project started. Your last one is saved under Projects')});
 $('#bProj').addEventListener('click',e=>{e.stopPropagation();toggleProj()});$('#bProj2').addEventListener('click',e=>{e.stopPropagation();toggleProj()});
 document.addEventListener('click',e=>{if(!$('#projMenu').hidden&&!e.target.closest('#projMenu')&&!$('#dlg').contains(e.target))toggleProj(false)});
@@ -966,6 +1005,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
   else if((e.key==='Delete'||e.key==='Backspace')&&find(sel)&&!sel.auto){e.preventDefault();act('del')}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo()}
   else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo()}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();$('#bSave').click()}
   else if(e.key.toLowerCase()==='s'&&!e.ctrlKey&&!e.metaKey){snap();if(!split())undo.pop();else changed()}
   else if(e.key.toLowerCase()==='k'){act('kfAdd')}
   else if(e.key==='Escape'){if(panel){panel=null;renderPanel()}else if(sel&&!sel.auto){sel=null;renderTL();renderRight()}}
