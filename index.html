@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Montserrat:wght@400;700;800&family=Poppins:wght@400;700;800&family=Bebas+Neue&family=Oswald:wght@400;700&family=Playfair+Display:wght@400;700&family=DM+Serif+Display&family=Space+Grotesk:wght@400;700&family=Caveat:wght@400;700&family=Archivo+Black&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--app:#111113;--card:#17171a;--card2:#1d1d21;--in:#121215;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--ink:#f0f0f2;--mute:#8b8b95;--acc:#F26722;--acc2:#ff8a3d;--grad:linear-gradient(135deg,#ff9a4a,#ee5a12)}
+:root{--pvbg:repeating-conic-gradient(rgba(255,255,255,.045) 0 25%,transparent 0 50%) 0 0/22px 22px,#0f0f12;color-scheme:dark;--app:#111113;--card:#17171a;--card2:#1d1d21;--in:#121215;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.13);--ink:#f0f0f2;--mute:#8b8b95;--acc:#F26722;--acc2:#ff8a3d;--grad:linear-gradient(135deg,#ff9a4a,#ee5a12)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:12.5px/1.4 Manrope,"Segoe UI",Arial,sans-serif;overflow:hidden;background:#160903}
@@ -135,13 +135,13 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 <div id="work"><div id="main">
 
 <style>
-#view{position:relative;border-radius:16px;overflow:hidden;background:#0d0d0f;display:flex;align-items:center;justify-content:center;min-height:220px}
+#view{position:relative;border-radius:16px;overflow:hidden;background:var(--pvbg);display:flex;align-items:center;justify-content:center;min-height:220px}
 #amb{display:none}
-#cvwrap{position:relative;z-index:1;margin-bottom:40px;border-radius:8px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#cvwrap{position:relative;z-index:1;margin-bottom:40px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 12px 40px rgba(0,0,0,.6)}
 #cv{width:100%;height:100%;display:block;background:#000}
 #safe{position:absolute;inset:14% 6% 22% 6%;border:1.5px dashed rgba(255,255,255,.4);border-radius:6px;pointer-events:none;display:none}
 #ctrls{position:absolute;z-index:2;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:7px;align-items:center}
-#ctrls .grp{display:flex;align-items:center;gap:1px;height:34px;padding:0 4px;border-radius:11px;background:rgba(255,255,255,.12);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);color:#fff}
+#ctrls .grp{display:flex;align-items:center;gap:1px;height:34px;padding:0 4px;border-radius:11px;background:rgba(22,22,26,.78);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.16);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.3)}
 #ctrls .grp.or{border-color:rgba(255,154,74,.45);color:#ffb27a}
 #ctrls button{width:28px;height:28px;border-radius:8px;display:grid;place-items:center}
 #ctrls button:hover{background:rgba(255,255,255,.12)}
@@ -346,6 +346,12 @@ const COLS={White:'#FFFFFF',Black:'#1E1E1F',Charcoal:'#58585B',Amber:'#FBB040',O
 const GR={sunset:['#ffb36b','#ee5a12','#3b1206'],ember:['#ff8a3d','#7c1d06'],night:['#2a2a33','#0c0c0f'],dusk:['#3b2a4d','#c2410c'],ocean:['#0ea5e9','#1e3a8a'],mint:['#5eead4','#0f766e']};
 const cssBg=b=>GR[b]?`linear-gradient(135deg,${GR[b].join(',')})`:b;
 const CARDS={...COLS,Sunset:'sunset',Ember:'ember',Night:'night',Dusk:'dusk',Ocean:'ocean',Mint:'mint'};
+const PVS={checker:['Checker','repeating-conic-gradient(rgba(255,255,255,.045) 0 25%,transparent 0 50%) 0 0/22px 22px,#0f0f12'],
+ plain:['Plain dark','#0d0d0f'],grid:['Grid','linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px) 0 0/24px 24px,#0f0f12'],
+ dots:['Dots','radial-gradient(rgba(255,255,255,.12) 1px,transparent 1.5px) 0 0/16px 16px,#0f0f12'],lines:['Diagonal','repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 2px,transparent 2px 14px),#0f0f12'],
+ grey:['Mid grey','#3a3a40'],light:['Light','#e9e9ec'],lightcheck:['Light checker','repeating-conic-gradient(#d6d6db 0 25%,#f2f2f4 0 50%) 0 0/22px 22px'],warm:['Warm glow','radial-gradient(70% 70% at 50% 40%,#3a1a0c,#0d0d0f)']};
+let pvStyle=(()=>{try{return localStorage.getItem('vs-pvbg')||'checker'}catch(e){return'checker'}})();
+const applyPv=()=>document.documentElement.style.setProperty('--pvbg',(PVS[pvStyle]||PVS.checker)[1]);applyPv();
 const VG=[['American female',[['af_heart','Heart ★'],['af_bella','Bella ★'],['af_nicole','Nicole (soft, close)'],['af_aoede','Aoede'],['af_kore','Kore'],['af_sarah','Sarah'],['af_alloy','Alloy'],['af_nova','Nova'],['af_sky','Sky'],['af_jessica','Jessica'],['af_river','River']]],
  ['American male',[['am_michael','Michael ★'],['am_fenrir','Fenrir (deep)'],['am_puck','Puck (upbeat)'],['am_echo','Echo'],['am_eric','Eric'],['am_liam','Liam'],['am_onyx','Onyx'],['am_adam','Adam'],['am_santa','Santa (festive)']]],
  ['British female',[['bf_emma','Emma ★'],['bf_isabella','Isabella'],['bf_alice','Alice'],['bf_lily','Lily']]],
@@ -391,6 +397,7 @@ const media=new Map(),vids=new Map(),audioEls=new Map();
 let multi=[];
 let ttsEdit=null;
 let ttsW=null,ttsBusy=false,ttsMsg='',ttsCb={};
+let tplCat='All';
 let anMode='in',anDur=.6,anAmt=100,stopAt=null,tileRAF=0;
 let P,sel=null,T=0,playing=false,t0=0,s0=0,pps=70,undo=[],redo=[],exporting=null,AC=null,DEST=null,PREV=null,loopOn=false,muted=false,panel=null,tab=null,binF='all',trDur=.6;
 const routed=new WeakSet();
@@ -402,16 +409,54 @@ const card=(bg,dur,extra={})=>({id:uid(),kind:'card',bg,dur,fadeIn:0,fadeOut:0,.
 const ph=(dur,extra={})=>({id:uid(),kind:'ph',dur,fadeIn:0,fadeOut:0,motion:'zoomIn',...extra});
 const tx=(k,start,dur,text,extra={})=>Object.assign(newText(k,start,text,dur),extra);
 const TPL={
- promo:{name:'Promo',desc:'Bold opener, two clips, call to action',bg:'sunset',f:()=>{const a=card('sunset',2.6,{motion:'zoomIn'}),b=ph(3,{trans:{type:'slideLeft',dur:.6}}),c=ph(3,{trans:{type:'zoom',dur:.6}}),d=card('night',3.2,{trans:{type:'fade',dur:.6}});
+ promo:{name:'Promo',cat:'Promote',desc:'Bold opener, two clips, call to action',bg:'sunset',f:()=>{const a=card('sunset',2.6,{motion:'zoomIn'}),b=ph(3,{trans:{type:'slideLeft',dur:.6}}),c=ph(3,{trans:{type:'zoom',dur:.6}}),d=card('night',3.2,{trans:{type:'fade',dur:.6}});
    return{clips:[a,b,c,d],texts:[tx('label',.2,2.2,'New'),tx('title',.4,2.1,'Your headline\nhere'),tx('words',3,2.6,'Show what makes you different'),tx('subtitle',5.6,2.4,'Add a second point here'),tx('title',8.1,2.9,'Ready when you are',{size:80,anIn:{type:'fade',dur:.5}}),tx('cta',8.6,2.4)]}}},
- tip:{name:'Quick tip',desc:'Tip number, explainer clip, captions',bg:'ember',f:()=>{const a=card('ember',2.4),b=ph(6,{trans:{type:'wipe',dur:.5}}),c=card('night',2.6,{trans:{type:'dip',dur:.6}});
+ tip:{name:'Quick tip',cat:'Explain',desc:'Tip number, explainer clip, captions',bg:'ember',f:()=>{const a=card('ember',2.4),b=ph(6,{trans:{type:'wipe',dur:.5}}),c=card('night',2.6,{trans:{type:'dip',dur:.6}});
    return{clips:[a,b,c],texts:[tx('label',.2,2,'Tip #1',{boxColor:'#1E1E1F',color:'#FFFFFF'}),tx('title',.5,1.8,'One quick tip',{anIn:{type:'type',dur:.8}}),tx('lower',2.6,3,'Name Surname, Title'),tx('words',3,4.4,'Say the tip here in one short sentence.'),tx('cta',7.1,2.2,'Follow for more tips')]}}},
- number:{name:'Big number',desc:'Count-up stat with context',bg:'night',f:()=>{const a=card('night',3.4),b=ph(4,{trans:{type:'zoom',dur:.6}}),c=card('sunset',2.8,{trans:{type:'fade',dur:.5}});
+ number:{name:'Big number',cat:'Explain',desc:'Count-up stat with context',bg:'night',f:()=>{const a=card('night',3.4),b=ph(4,{trans:{type:'zoom',dur:.6}}),c=card('sunset',2.8,{trans:{type:'fade',dur:.5}});
    return{clips:[a,b,c],texts:[tx('big',.2,3,'87%',{color:'#ff8a3d'}),tx('subtitle',1.2,2,'of something worth knowing',{pos:'bottom'}),tx('caption',3.6,3.2,'Explain what the number means'),tx('title',7.1,2.6,'Know your numbers',{size:84})]}}},
- news:{name:'Announcement',desc:'Big reveal with motion',bg:'dusk',f:()=>{const a=card('dusk',3,{motion:'zoomOut'}),b=ph(4,{trans:{type:'circle',dur:.7}}),c=card('night',3,{trans:{type:'white',dur:.5}});
+ news:{name:'Announcement',cat:'Announce',desc:'Big reveal with motion',bg:'dusk',f:()=>{const a=card('dusk',3,{motion:'zoomOut'}),b=ph(4,{trans:{type:'circle',dur:.7}}),c=card('night',3,{trans:{type:'white',dur:.5}});
    return{clips:[a,b,c],texts:[tx('marker',.3,2.5,'Big news'),tx('subtitle',1,2,'Something new is coming',{pos:'bottom',anIn:{type:'blur',dur:.6}}),tx('caption',3.4,3.3,'Tell people what is changing'),tx('title',6.8,2.8,'Find out more',{size:84,anIn:{type:'spin',dur:.6}}),tx('cta',7.3,2.4,'Talk to us')]}}},
- story:{name:'Client story',desc:'Quote over a clip, name, sign-off',bg:'ocean',f:()=>{const a=ph(6,{filter:'cinematic',adj:{vig:45}}),b=card('night',3,{trans:{type:'blur',dur:.6}});
-   return{clips:[a,b],texts:[tx('quote',.5,4.8,'“Add your client\'s words here”'),tx('lower',1.5,3.6,'Client name, Business'),tx('hand',6.3,2.6,'Thank you!')]}}}
+ story:{name:'Client story',cat:'People',desc:'Quote over a clip, name, sign-off',bg:'ocean',f:()=>{const a=ph(6,{filter:'cinematic',adj:{vig:45}}),b=card('night',3,{trans:{type:'blur',dur:.6}});
+   return{clips:[a,b],texts:[tx('quote',.5,4.8,'“Add your client\'s words here”'),tx('lower',1.5,3.6,'Client name, Business'),tx('hand',6.3,2.6,'Thank you!')]}}},
+ steps:{name:'How it works',cat:'Explain',desc:'Three numbered steps over clips',bg:'ember',f:()=>{const a=card('ember',2.6,{motion:'zoomIn'}),b=ph(3.4,{trans:{type:'slideLeft',dur:.5}}),c=ph(3.4,{trans:{type:'slideLeft',dur:.5}}),d=ph(3.4,{trans:{type:'slideLeft',dur:.5}}),e=card('night',3,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c,d,e],texts:[tx('title',.3,2.1,'How we work\nthrough it',{anIn:{type:'wordsUp',dur:.6}}),
+     tx('label',2.6,3,'Step 1',{pos:'top'}),tx('caption',2.8,2.8,'Describe the first step'),tx('label',5.5,3,'Step 2',{pos:'top'}),tx('caption',5.7,2.8,'Describe the second step'),tx('label',8.4,3,'Step 3',{pos:'top'}),tx('caption',8.6,2.8,'Describe the third step'),
+     tx('title',11.7,2.6,'Taking too long?',{size:80}),tx('cta',12.2,2.2,'Hand it to us')]}}},
+ checklist:{name:'Three things to check',cat:'Explain',desc:'Quick checklist that builds point by point',bg:'night',f:()=>{const a=card('night',9,{motion:'zoomIn'}),b=card('sunset',3,{trans:{type:'wipe',dur:.5}});
+   return{clips:[a,b],texts:[tx('label',.2,8.6,'Checklist',{pos:'top'}),tx('subtitle',.6,8.2,'Three things to check this week',{pos:'top',tf:{y:9}}),
+     tx('caption',1.8,7,'1  First thing to check',{pos:'middle',tf:{y:-9},anIn:{type:'slideRight',dur:.4}}),tx('caption',3.6,5.2,'2  Second thing to check',{pos:'middle',tf:{y:3},anIn:{type:'slideRight',dur:.4}}),tx('caption',5.4,3.4,'3  Third thing to check',{pos:'middle',tf:{y:15},anIn:{type:'slideRight',dur:.4}}),
+     tx('title',9.2,2.6,'Want a hand?',{size:84}),tx('cta',9.6,2.2,'Talk to our team')]}}},
+ myth:{name:'Myth vs fact',cat:'Explain',desc:'Bust a common myth in two beats',bg:'dusk',f:()=>{const a=card('#A53C23',3.6),b=card('mint',4,{trans:{type:'white',dur:.4}}),c=card('night',2.8,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c],texts:[tx('label',.2,3.2,'Myth',{boxColor:'#1E1E1F',color:'#FFFFFF'}),tx('title',.5,2.9,'A common belief\npeople get wrong',{size:78,anIn:{type:'glitch',dur:.6}}),
+     tx('label',3.8,3.6,'Fact',{boxColor:'#1E1E1F',color:'#FFFFFF'}),tx('title',4.1,3.3,'What is actually true',{size:78,anIn:{type:'pop',dur:.5}}),tx('caption',5.2,2.2,'One line of proof or detail'),
+     tx('cta',7.6,2.2,'Ask us anything')]}}},
+ stats:{name:'Three numbers',cat:'Explain',desc:'Three count-up stats in a row',bg:'night',f:()=>{const a=card('night',8.4),b=card('sunset',2.8,{trans:{type:'zoom',dur:.6}});
+   return{clips:[a,b],texts:[tx('big',.2,2.4,'120',{color:'#ff8a3d',size:200}),tx('subtitle',.7,1.9,'what the first number means',{pos:'bottom'}),
+     tx('big',2.8,2.4,'45%',{color:'#ff8a3d',size:200}),tx('subtitle',3.3,1.9,'what the second number means',{pos:'bottom'}),
+     tx('big',5.4,2.8,'3 days',{color:'#ff8a3d',size:200}),tx('subtitle',5.9,2.3,'what the third number means',{pos:'bottom'}),
+     tx('title',8.6,2.4,'Know your numbers',{size:84})]}}},
+ hook:{name:'Did you know?',cat:'Explain',desc:'Question hook, answer, call to action',bg:'ember',f:()=>{const a=card('ember',2.4,{motion:'punch'}),b=ph(5,{trans:{type:'zoom',dur:.5},motion:'kenburns'}),c=card('night',2.8,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c],texts:[tx('title',.2,2.1,'Did you know?',{anIn:{type:'elastic',dur:.7},loop:{type:'pulse',amt:60}}),
+     tx('words',2.3,4.6,'Share one surprising fact in a single sentence.'),tx('cta',7.3,2.2,'Find out more')]}}},
+ event:{name:'Webinar invite',cat:'Announce',desc:'Topic, date and time, register',bg:'dusk',f:()=>{const a=card('dusk',4.2,{motion:'zoomOut'}),b=ph(3,{trans:{type:'circle',dur:.6}}),c=card('night',3.4,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c],texts:[tx('label',.2,3.8,'Free webinar'),tx('title',.5,3.5,'Your topic\ngoes here',{anIn:{type:'wordsUp',dur:.7}}),tx('subtitle',1.3,2.7,'Day, date · Time',{pos:'bottom'}),
+     tx('caption',4.3,2.6,'One line on what people will learn'),tx('title',6.9,3,'Save your spot',{size:84}),tx('cta',7.3,2.6,'Register now')]}}},
+ deadline:{name:'Deadline reminder',cat:'Announce',desc:'Big date and what is due',bg:'sunset',f:()=>{const a=card('sunset',4.4,{motion:'beat'}),b=card('night',3,{trans:{type:'slideUp',dur:.5}});
+   return{clips:[a,b],texts:[tx('label',.2,4,'Reminder',{boxColor:'#1E1E1F',color:'#FFFFFF'}),tx('big',.5,3.7,'31 March',{size:180,anIn:{type:'slam',dur:.5}}),tx('subtitle',1.4,2.8,'Explain what is due',{pos:'bottom'}),
+     tx('title',4.6,2.6,'Not ready yet?',{size:84}),tx('cta',5,2.2,'We can help')]}}},
+ series:{name:'Series episode',cat:'Announce',desc:'Part x of y header, clip, next episode',bg:'dusk',f:()=>{const a=card('dusk',3,{motion:'zoomIn'}),b=ph(5.5,{trans:{type:'wipe',dur:.5}}),c=card('night',3,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c],texts:[tx('label',.2,2.6,'Part 1 of 4'),tx('title',.5,2.3,'Episode title',{anIn:{type:'type',dur:.8}}),tx('subtitle',1.1,1.7,'A series from our team',{pos:'bottom'}),
+     tx('words',3.2,4.8,'Say the main point of this episode here.'),tx('subtitle',8.2,2.5,'Next week',{pos:'top'}),tx('title',8.5,2.2,'Next episode title',{size:72})]}}},
+ team:{name:'Meet the team',cat:'People',desc:'Two people with names and roles',bg:'ocean',f:()=>{const a=ph(4,{motion:'kenburns'}),b=ph(4,{trans:{type:'slideLeft',dur:.5},motion:'kenburns'}),c=card('night',3,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c],texts:[tx('label',.2,3.6,'Meet the team',{pos:'top'}),tx('lower',.6,3.2,'Name Surname, Role'),tx('lower',4.1,3.4,'Name Surname, Role'),
+     tx('title',7.7,2.6,'Here to help',{size:84}),tx('cta',8.1,2.2,'Say hello')]}}},
+ beforeafter:{name:'Before and after',cat:'Promote',desc:'Show the change with a wipe',bg:'mint',f:()=>{const a=ph(3.5,{filter:'bw'}),b=ph(3.5,{trans:{type:'wipe',dur:.8},filter:'vivid'}),c=card('night',3,{trans:{type:'fade',dur:.5}});
+   return{clips:[a,b,c],texts:[tx('label',.2,3,'Before',{boxColor:'#1E1E1F',color:'#FFFFFF'}),tx('caption',.6,2.6,'What it looked like'),tx('label',3.3,3,'After'),tx('caption',3.7,2.8,'What it looks like now'),
+     tx('title',7,2.6,'Want results like this?',{size:76}),tx('cta',7.4,2.2,'Book a chat')]}}},
+ reel:{name:'Fast reel',cat:'Promote',desc:'Five quick cuts with punchy captions',bg:'sunset',f:()=>{const cl=[...Array(5)].map((_,i)=>ph(1.4,{motion:'beat',trans:i?{type:i%2?'zoom':'slideUp',dur:.3}:undefined})),e=card('sunset',2.6,{trans:{type:'white',dur:.3}});
+   return{clips:[...cl,e],texts:[tx('words',.1,1.3,'First',{pos:'middle',size:110}),tx('words',1.2,1.2,'Second',{pos:'middle',size:110}),tx('words',2.3,1.2,'Third',{pos:'middle',size:110}),tx('words',3.4,1.2,'Fourth',{pos:'middle',size:110}),tx('words',4.5,1.4,'Fifth',{pos:'middle',size:110}),
+     tx('title',5.9,2.4,'Your message',{size:90,anIn:{type:'slam',dur:.4}}),tx('cta',6.3,2,'Follow for more')]}}}
 };
 function fromTpl(k,base){const t=TPL[k].f();return{v:3,name:base?.name||'Campaign video',aspect:base?.aspect||'16:9',bg:'#000000',safe:true,overlays:[],audio:[],script:'',...t}}
 
@@ -661,7 +706,7 @@ function binHTML(filter){const list=[...media.values()].filter(filter);const ph=
 function targetVis(){const o=find(sel);if(o&&(sel.k==='clip'||sel.k==='ov'))return{o,k:sel.k};const c=clipAt(T);return c?{o:c,k:'clip'}:null}
 function frameThumb(){const c=document.createElement('canvas'),[W,H]=dims();c.width=120;c.height=Math.round(120*H/W);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}
 const PANELS={
- templates:()=>`${hd('Templates')}<p class="note" style="margin-top:0">Start from a ready-made layout. Grey boxes are where your clips go: import media and it fills them in order.</p><div class="g2">${Object.entries(TPL).map(([k,t])=>`<button class="tile" data-tpl="${k}"><span class="sw" style="background:${cssBg(t.bg)};color:#fff;font-size:13px">${t.name}</span>${t.name}<small>${t.desc}</small></button>`).join('')}</div>`,
+ templates:()=>`${hd('Templates')}<p class="note" style="margin-top:0">Start from a ready-made layout. Grey boxes are where your clips go: import media and it fills them in order.</p><div class="chips" style="margin-bottom:8px">${['All','Promote','Explain','Announce','People'].map(c=>`<button data-tcat="${c}" class="${tplCat===c?'on':''}">${c}</button>`).join('')}</div><div class="g2">${Object.entries(TPL).filter(([k,t])=>tplCat==='All'||t.cat===tplCat).map(([k,t])=>`<button class="tile" data-tpl="${k}"><span class="sw" style="background:${cssBg(t.bg)};color:#fff;font-size:13px">${t.name}</span>${t.name}<small>${t.desc}</small></button>`).join('')}</div>`,
  media:()=>`${hd('Media')}${dropHTML('clips, photos or audio','video/*,image/*,audio/*')}<div class="chips" style="margin:8px 0">${[['all','All'],['video','Videos'],['image','Images'],['audio','Audio']].map(([k,l])=>`<button data-bf="${k}" class="${binF===k?'on':''}">${l}</button>`).join('')}</div>${binHTML(m=>binF==='all'||m.type===binF)}<p class="note">“Overlay” puts a photo or clip on top of the video, like picture in picture.</p>`,
  audio:()=>`${hd('Audio')}${dropHTML('music or voiceover','audio/*')}<h3>Audio files</h3>${binHTML(m=>m.type==='audio')}<p class="note">Music starts at 0:00 at 35% volume with a fade out. Voice starts at the playhead.</p>`,
  text:()=>`${hd('Text')}<div class="g2">${Object.entries(TPRE).map(([k,p])=>{const f=p.font||'Manrope',bx=p.box==='pill'?`background:${p.boxColor};padding:2px 10px;border-radius:20px`:p.box==='box'?'background:#141418;padding:2px 8px;border-radius:5px':p.box==='bar'?`background:#141418;border-left:4px solid ${p.boxColor};padding:2px 8px`:p.box==='marker'?`background:linear-gradient(transparent 50%,${p.boxColor} 50%)`:'';
@@ -692,7 +737,7 @@ const PANELS={
   <div class="two"><button class="ghostb" id="ttsTry" ${ttsBusy?'disabled':''}>▶ Try this voice</button><button class="big" id="ttsGo" style="margin-top:6px" ${ttsBusy?'disabled':''}>${ed?'Replace voiceover':'Create voiceover'}</button></div>
   <p class="note" id="ttsStat" style="color:var(--acc2)">${esc(ttsMsg)}</p>
   <p class="note">★ marks the most natural voices. The voiceover goes on the Voice track at the playhead. The first time, the voice (about 210 MB) downloads once, which can take a few minutes. It runs on this computer: your script is not sent anywhere.</p>`},
- canvas:()=>`${hd('Canvas')}<h3 style="margin-top:0">Format</h3><div class="fmt">${Object.keys(ASPECT).map(k=>{const[w,h]=ASPECT[k],s=22/Math.max(w,h);return`<button data-fmt="${k}" class="${k===P.aspect?'on':''}"><i style="width:${w*s}px;height:${h*s}px"></i>${k}<span>${ASPN[k]}</span></button>`}).join('')}</div>
+ canvas:()=>`${hd('Canvas')}<h3 style="margin-top:0">Preview background</h3><p class="note" style="margin-top:0">Only changes the editor, never your video.</p><div class="g3" style="margin-bottom:10px">${Object.entries(PVS).map(([k,[n,bg]])=>`<button class="tile${pvStyle===k?' on':''}" data-pv="${k}"><span class="sw" style="height:32px;background:${bg}"></span>${n}</button>`).join('')}</div><h3 style="margin-top:0">Format</h3><div class="fmt">${Object.keys(ASPECT).map(k=>{const[w,h]=ASPECT[k],s=22/Math.max(w,h);return`<button data-fmt="${k}" class="${k===P.aspect?'on':''}"><i style="width:${w*s}px;height:${h*s}px"></i>${k}<span>${ASPN[k]}</span></button>`}).join('')}</div>
   <h3>Background</h3><div class="sws">${Object.entries({...COLS,'True black':'#000000'}).map(([n,h])=>`<button title="${n}" aria-label="${n}" data-bg="${h}" class="${(P.bg||'#000000').toUpperCase()===h.toUpperCase()?'on':''}" style="background:${h};width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2)"></button>`).join('')}</div>
   <h3>Preview</h3><label class="chk"><input type="checkbox" id="safeChk"${P.safe?' checked':''}>Show safe zone (9:16)</label>`
 };
@@ -737,6 +782,7 @@ $('#drawer').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('ttsnew' in b.dataset){ttsEdit=null;renderPanel();return}
   if(b.id==='ttsTry'){ttsTry();return}if(b.id==='ttsGo'){ttsGo();return}
+  if(d.tcat){tplCat=d.tcat;renderPanel();return}
   if(d.bf){binF=d.bf;renderPanel();return}
   if(d.am){anMode=d.am;renderPanel();return}
   if(d.an&&multi.length>1){snap();const its=selItems().filter(it=>it.k!=='audio');for(const it of its){const o=it.o;if(anMode==='in'){if(WORDS.includes(d.an)||d.an==='type'||d.an==='count'){if(it.k!=='text')continue}o.anIn={type:d.an,dur:anDur}}else if(anMode==='out')o.anOut={type:d.an,dur:anDur};else o.loop={type:d.an,amt:anAmt}}changed();renderPanel();status(anName(d.an)+' applied to '+its.length+' items');return}
@@ -764,6 +810,7 @@ $('#drawer').addEventListener('click',e=>{
     else if(k==='titlecard'){const c=card('ember',3,{fadeIn:.3,fadeOut:.3});const s=insertAt(c);P.texts.push(newText('title',s+.2,undefined,2.6));sel={k:'clip',id:c.id}}
     else if(k==='endcard'){const c=card('night',4,{trans:{type:'fade',dur:.5}});P.clips.push(c);layout();P.texts.push(newText('title',c._s+.4,'Ready when you are',3.4));P.texts.push(newText('cta',c._s+.9,undefined,3));sel={k:'clip',id:c.id}}
     tab=null;changed();return}
+  if(d.pv){pvStyle=d.pv;try{localStorage.setItem('vs-pvbg',pvStyle)}catch(e){}applyPv();renderPanel();return}
   if(d.fmt){snap();P.aspect=d.fmt;setAspect();persist();renderPanel();return}
   if(d.bg){snap();P.bg=d.bg;persist();renderPanel();draw(T);return}
   if(b.id==='bCaps'){const s=$('#script').value.trim();if(!s)return status('Paste a script first');snap();P.script=s;const k=$('#capStyle').value;
