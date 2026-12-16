@@ -72,6 +72,17 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 #crumb{display:flex;align-items:center;gap:2px;color:var(--mute);font-size:12px}
 #crumb input{width:150px;background:none;border:1px solid transparent;padding:2px 5px;color:var(--ink);font-weight:600}
 #crumb input:hover,#crumb input:focus{border-color:var(--line2)}
+#crumb{position:relative}.pbtn{color:var(--mute);border-radius:6px;padding:2px 5px;display:inline-flex;align-items:center}.pbtn:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+#projMenu{position:absolute;top:32px;left:50%;transform:translateX(-50%);width:360px;max-height:440px;overflow-y:auto;background:rgba(19,19,23,.98);backdrop-filter:blur(16px);border:1px solid var(--line2);border-radius:14px;padding:10px;z-index:30;box-shadow:0 20px 50px rgba(0,0,0,.55);color:var(--ink)}
+#projMenu[hidden]{display:none}
+#projMenu .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#projMenu .ph b{font-size:13px}
+#projMenu .pnew{height:28px;padding:0 10px;border-radius:8px;background:var(--grad);color:#fff;font-weight:700;font-size:11.5px}
+.prow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:9px;align-items:center;padding:6px;border-radius:10px;cursor:pointer;border:1px solid transparent}
+.prow:hover{background:rgba(255,255,255,.05)}.prow.cur{border-color:rgba(255,138,61,.5);background:rgba(242,103,34,.06)}
+.prow .pt{width:72px;height:40px;border-radius:6px;background:#26262c center/cover}
+.prow .pn{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prow .pm{font-size:10.5px;color:var(--mute)}
+.prow .pa{display:flex;gap:2px}.prow .pa button{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--mute)}.prow .pa button:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.prow .pa svg{width:14px;height:14px}
 #topR{display:flex;justify-content:flex-end;align-items:center;gap:6px}
 .sq{width:30px;height:30px;border-radius:9px;border:1px solid var(--line2);display:grid;place-items:center}
 .sq:hover,.txtb:hover{border-color:var(--acc)}
@@ -85,7 +96,7 @@ svg.i{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 <div id="frame"><div id="app">
 <header id="top">
   <div id="brand"><i><svg class="i" style="width:12px;height:12px"><use href="#i-play"/></svg></i>Video Studio</div>
-  <div id="crumb">Projects /<input id="pname" aria-label="Project name" value="Campaign video"><svg class="i" style="width:13px;height:13px"><use href="#i-chev"/></svg></div>
+  <div id="crumb"><button id="bProj" class="pbtn" aria-haspopup="true" aria-expanded="false">Projects</button>/<input id="pname" aria-label="Project name" value="Campaign video"><button id="bProj2" class="pbtn" aria-label="Show all projects"><svg class="i" style="width:13px;height:13px"><use href="#i-chev"/></svg></button><div id="projMenu" hidden></div></div>
   <div id="topR">
     <button id="bInstall" class="txtb" hidden>Install as app</button>
     <button class="txtb" id="bNew">New</button>
@@ -396,7 +407,20 @@ let idb=null;
 const idbOpen=()=>new Promise(r=>{try{const q=indexedDB.open('bentleys-video-studio',1);q.onupgradeneeded=()=>{q.result.createObjectStore('media',{keyPath:'id'});q.result.createObjectStore('kv')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
 const tx_=(st,mode,fn)=>new Promise(r=>{if(!idb)return r(null);try{const t=idb.transaction(st,mode),s=t.objectStore(st),q=fn(s);t.oncomplete=()=>r(q&&q.result);t.onerror=()=>r(null)}catch(e){r(null)}});
 const ser=()=>JSON.stringify(P,(k,v)=>k[0]==='_'?undefined:v);
-let saveT;const persist=()=>{clearTimeout(saveT);saveT=setTimeout(()=>tx_('kv','readwrite',s=>s.put(ser(),'project')),400)};
+let saveT,curId=null;const persist=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,500)};
+const frameThumbSmall=()=>{try{const c=document.createElement('canvas'),[W,H]=dims();c.width=112;c.height=Math.round(112*H/W);c.getContext('2d').drawImage(cv,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.6)}catch(e){return''}};
+async function getIndex(){const r=await tx_('kv','readonly',s=>s.get('projects'));try{return r?JSON.parse(r):[]}catch(e){return[]}}
+const putIndex=idx=>tx_('kv','readwrite',s=>s.put(JSON.stringify(idx),'projects'));
+async function saveNow(){if(!idb||!curId||!P)return;const data=ser();await tx_('kv','readwrite',s=>s.put(data,'p:'+curId));const idx=await getIndex();
+  const meta={id:curId,name:P.name||'Untitled',updated:Date.now(),aspect:P.aspect,thumb:frameThumbSmall(),dur:total()},i=idx.findIndex(x=>x.id===curId);if(i>=0)idx[i]=meta;else idx.unshift(meta);await putIndex(idx)}
+async function flushSave(){clearTimeout(saveT);await saveNow()}
+async function openProject(id){await flushSave();const d=await tx_('kv','readonly',s=>s.get('p:'+id));if(!d)return status('Could not open that project');
+  if(playing)stop();try{P=migrate(JSON.parse(d))}catch(e){return status('That project could not be read')}curId=id;tx_('kv','readwrite',s=>s.put(id,'last'));undo=[];redo=[];T=0;sel=null;tab=null;$('#pname').value=P.name||'';setAspect();renderPanel();changed()}
+async function newProject(){await flushSave();if(playing)stop();P={v:3,name:'Untitled video',aspect:P?.aspect||'16:9',bg:'#000000',safe:true,clips:[],overlays:[],texts:[],audio:[]};curId=uid();tx_('kv','readwrite',s=>s.put(curId,'last'));undo=[];redo=[];T=0;sel=null;tab=null;$('#pname').value=P.name;setAspect();panel='templates';renderPanel();changed();await saveNow()}
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);if(m<1)return'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<24)return h+' h ago';const d=new Date(t);return d.toLocaleDateString('en-NZ',{day:'numeric',month:'short'})};
+async function renderProjMenu(){const idx=(await getIndex()).sort((a,b)=>b.updated-a.updated),m=$('#projMenu');
+  m.innerHTML=`<div class="ph"><b>Your projects</b><button class="pnew" data-pn>+ New project</button></div>${idx.length?idx.map(x=>`<div class="prow${x.id===curId?' cur':''}" data-po="${esc(x.id)}"><span class="pt" style="${x.thumb?`background-image:url(${x.thumb})`:''}"></span><span><div class="pn">${esc(x.name||'Untitled')}</div><div class="pm">${esc(ago(x.updated))} · ${esc(x.aspect||'')} · ${fmt2(x.dur||0)}${x.id===curId?' · open now':''}</div></span><span class="pa"><button data-pd="${esc(x.id)}" title="Duplicate" aria-label="Duplicate ${esc(x.name)}">${ico('dup')}</button><button data-px="${esc(x.id)}" title="Delete" aria-label="Delete ${esc(x.name)}">${ico('del')}</button></span></div>`).join(''):'<p class="note">No saved projects yet.</p>'}<p class="note" style="margin-bottom:0">Projects save automatically in this browser on this computer.</p>`}
+async function toggleProj(show){const m=$('#projMenu');show=show??m.hidden;m.hidden=!show;$('#bProj').setAttribute('aria-expanded',show);if(show){await flushSave();renderProjMenu()}}
 function migrate(p){p.v=3;p.overlays||=[];p.audio||=[];p.clips||=[];p.texts||=[];p.bg||='#000000';delete p.logo;
   for(const c of p.clips){delete c.logo;if(c.zoom&&!c.motion){c.motion='zoomIn'}delete c.zoom;if(c.adj&&c.adj.op!=null){c.tf={...(c.tf||{}),op:c.adj.op};delete c.adj.op}}
   const map={title:'title',caption:'caption',lower:'lower',cta:'cta'},am={pop:'pop',fade:'fade',slide:'slideUp',none:'none'};
@@ -775,7 +799,7 @@ $('#inner').addEventListener('pointermove',e=>{if(!drag)return;const dt=(e.clien
   renderTL();if(!playing)draw(T)});
 $('#inner').addEventListener('pointerup',e=>{if(!drag)return;const{o,mode,moved,x}=drag;drag=null;
   if(moved&&sel.k==='clip'&&mode==='m'){layout();const ctr=o._s+len(o)/2+(e.clientX-x)/pps,rest=P.clips.filter(c=>c!==o);let s=0,i=rest.length;for(let j=0;j<rest.length;j++){const L=len(rest[j]);if(s+L/2>ctr){i=j;break}s+=L}rest.splice(i,0,o);P.clips=rest}
-  if(moved)changed();else renderRight()});
+  if(moved)changed();else{seek((e.clientX-$('#inner').getBoundingClientRect().left)/pps);renderRight()}});
 $('#tbar').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;
   if(t==='undo')doUndo();else if(t==='redo')doRedo();else if(t==='split'){snap();if(!split())undo.pop();else changed()}else if(!find(sel))status('Select something first');else act(t)});
 
@@ -927,7 +951,16 @@ const edges=()=>{layout();return[0,...P.clips.map(c=>c._s+len(c))]};
 $('#bPrev').addEventListener('click',()=>{const e=edges().filter(x=>x<T-0.05);seek(e.length?e[e.length-1]:0)});
 $('#bNext').addEventListener('click',()=>{const e=edges().find(x=>x>T+0.05);seek(e??total())});
 $('#bExport').addEventListener('click',exportVideo);
-$('#bNew').addEventListener('click',()=>ask('Start a new project?','The timeline will be cleared. Imported media stays in the Media panel.',[['Cancel'],['New project',()=>{snap();P={v:3,name:'Campaign video',aspect:P.aspect,bg:'#000000',safe:true,clips:[],overlays:[],texts:[],audio:[]};T=0;sel=null;$('#pname').value=P.name;setAspect();panel='templates';renderPanel();changed()},1]]));
+$('#bNew').addEventListener('click',()=>{newProject();status('New project started. Your last one is saved under Projects')});
+$('#bProj').addEventListener('click',e=>{e.stopPropagation();toggleProj()});$('#bProj2').addEventListener('click',e=>{e.stopPropagation();toggleProj()});
+document.addEventListener('click',e=>{if(!$('#projMenu').hidden&&!e.target.closest('#projMenu')&&!$('#dlg').contains(e.target))toggleProj(false)});
+$('#projMenu').addEventListener('click',async e=>{const b=e.target.closest('button,[data-po]');if(!b)return;const d=b.dataset;
+  if('pn' in d){toggleProj(false);newProject();return}
+  if(d.pd){await flushSave();const data=await tx_('kv','readonly',s=>s.get('p:'+d.pd));if(!data)return;const q=JSON.parse(data);q.name=(q.name||'Untitled')+' (copy)';const id=uid();await tx_('kv','readwrite',s=>s.put(JSON.stringify(q),'p:'+id));
+    const idx=await getIndex(),src=idx.find(x=>x.id===d.pd)||{};idx.unshift({...src,id,name:q.name,updated:Date.now()});await putIndex(idx);renderProjMenu();return}
+  if(d.px){const idx=await getIndex(),it=idx.find(x=>x.id===d.px);ask('Delete “'+(it?.name||'this project')+'”?','This removes the project from this browser. Imported media stays in the Media panel. You can’t undo this.',[['Cancel'],['Delete',async()=>{await tx_('kv','readwrite',s=>s.delete('p:'+d.px));const left=(await getIndex()).filter(x=>x.id!==d.px);await putIndex(left);
+      if(d.px===curId){curId=null;if(left.length)await openProject(left.sort((a,b)=>b.updated-a.updated)[0].id);else await newProject()}if(!$('#projMenu').hidden)renderProjMenu()},1]]);return}
+  if(d.po){toggleProj(false);if(d.po!==curId)openProject(d.po)}});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').style.display==='flex')return;
   if(e.code==='Space'){e.preventDefault();playing?stop():play()}
   else if((e.key==='Delete'||e.key==='Backspace')&&find(sel)&&!sel.auto){e.preventDefault();act('del')}
@@ -939,13 +972,16 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,sele
   else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();seek(T+(e.key==='ArrowLeft'?-1:1)*(e.shiftKey?1:1/30))}
   else if(e.key==='='||e.key==='+'){pps=clamp(pps*1.2,20,260);renderTL()}else if(e.key==='-'){pps=clamp(pps/1.2,20,260);renderTL()}});
 addEventListener('resize',()=>{renderTL();fitCanvas()});
+addEventListener('pagehide',()=>{clearTimeout(saveT);saveNow()});
 
 (async()=>{P=fromTpl('promo');P.sample=true;T=1;setAspect();renderPanel();renderTL();renderRight();
   FONTS.forEach(ensureFont);if(document.fonts)document.fonts.ready.then(()=>{if(!playing)draw(T)});
-  idb=await idbOpen();const saved=await tx_('kv','readonly',s=>s.get('project'));const rows=await tx_('media','readonly',s=>s.getAll());
+  idb=await idbOpen();const rows=await tx_('media','readonly',s=>s.getAll());
   if(rows&&rows.length)for(const r of rows){try{await loadMedia(r)}catch(e){}}
-  if(saved){try{const sp=JSON.parse(saved);if(!sp.sample){P=migrate(sp)}}catch(e){}}
-  $('#pname').value=P.name||'';renderPanel();setAspect();changed()})();
+  let idx=await getIndex();
+  if(!idx.length){const old=await tx_('kv','readonly',s=>s.get('project'));if(old){try{const sp=JSON.parse(old);if(!sp.sample){curId=uid();P=migrate(sp);await saveNow();idx=await getIndex()}}catch(e){}}}
+  if(idx.length){idx.sort((a,b)=>b.updated-a.updated);const last=await tx_('kv','readonly',s=>s.get('last'));curId=null;await openProject(idx.some(x=>x.id===last)?last:idx[0].id);return}
+  curId=uid();$('#pname').value=P.name||'';renderPanel();setAspect();changed()})();
 (async()=>{try{if(window.claude&&claude.use)downloads=await claude.use('downloads')}catch(e){downloads=null}})();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!window.claude){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 
