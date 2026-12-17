@@ -14,3 +14,6 @@ Video Studio includes these open-source components. Each keeps its own licence.
 "Team voice (blend)" (`voice-team_blend2.txt`) is a weighted mix of the Kokoro voices Lily, Sky and Bella.
 
 The eSpeak NG source code is available at the link above, as the GPL requires.
+
+## mp4-muxer 5.2.2
+Built into index.html to write MP4 files. MIT License, Copyright (c) 2023 Vanilagy. https://github.com/Vanilagy/mp4-muxer
