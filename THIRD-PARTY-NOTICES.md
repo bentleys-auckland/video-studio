@@ -17,3 +17,9 @@ The eSpeak NG source code is available at the link above, as the GPL requires.
 
 ## mp4-muxer 5.2.2
 Built into index.html to write MP4 files. MIT License, Copyright (c) 2023 Vanilagy. https://github.com/Vanilagy/mp4-muxer
+
+## Speech model for auto captions (asr-*)
+Zipformer transducer trained on GigaSpeech, from k2-fsa/sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), Apache License 2.0. Stored gzip-compressed and split into parts.
+
+## Background removal model (seg-u2netp.bin)
+U2-Net (u2netp) by Xuebin Qin et al. (https://github.com/xuebinqin/U-2-Net), Apache License 2.0, as distributed by danielgatis/rembg (MIT).

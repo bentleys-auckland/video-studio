@@ -1001,7 +1001,7 @@ function maskPath(g,sh,w,h,r){g.beginPath();const m=Math.min(w,h)/2;
   else if(sh==='heart'){g.moveTo(0,m*.92);g.bezierCurveTo(-m*1.25,m*.05,-m*.72,-m*1.02,0,-m*.42);g.bezierCurveTo(m*.72,-m*1.02,m*1.25,m*.05,0,m*.92);g.closePath()}
   else g.roundRect(-w/2,-h/2,w,h,r)}
 function renderOverlay(g,o,lt,W,H,u){const m=media.get(o.mediaId);if(!m)return;const L=olen(o),s=animAt(o,lt,L),tf=tfAt(o,lt);
-  let src=m.el,sw=m.w,sh=m.h;if(m.type==='video'){src=vidFor(o);if(!src||src.readyState<2)return;sw=src.videoWidth;sh=src.videoHeight}if(!sw||!sh)return;if(needsGL(o)){const cw=Math.min(sw,1600),gx=GLX.fx(src,cw,sh*cw/sw,o,lt);if(gx)src=gx}
+  let src=m.el,sw=m.w,sh=m.h;if(m.type==='video'){src=vidFor(o);if(!src||src.readyState<2)return;sw=src.videoWidth;sh=src.videoHeight}if(!sw||!sh)return;if(o.cut&&o.cut.on){const cc=applyCut(o,src,sw,sh,lt);if(cc){src=cc;sw=cc.width;sh=cc.height}}if(needsGL(o)){const cw=Math.min(sw,1600),gx=GLX.fx(src,cw,sh*cw/sw,o,lt);if(gx)src=gx}
   const f=Math.min(W/sw,H/sh),w=sw*f,h=sh*f,r=(o.radius||0)/100*Math.min(w,h)/2;
   g.save();g.globalAlpha=clamp(tf.op/100*s.op);if(o.blend&&o.blend!=='normal')g.globalCompositeOperation=o.blend;g.translate(W/2+tf.x/100*W+s.dx*u,H/2+tf.y/100*H+s.dy*u);g.rotate((tf.rot+s.rot)*Math.PI/180);if(s.skew)g.transform(1,0,Math.tan(s.skew*Math.PI/180),1,0,0);const z=tf.sc/100*s.sc;g.scale(z*s.sx,z*s.sy);if(g===ctx)o._bb={cx:W/2+tf.x/100*W,cy:H/2+tf.y/100*H,w:w*tf.sc/100,h:h*tf.sc/100,rot:tf.rot,n:drawN};
   if(s.wipe<1){g.beginPath();g.rect(-w/2,-h/2,w*s.wipe,h);g.clip()}
@@ -1152,7 +1152,10 @@ const PANELS={
   <h3>Layouts</h3><div class="g2"><button class="tile" data-add="titlecard"><span class="sw" style="background:${cssBg('ember')};color:#fff">Title</span>Title card</button><button class="tile" data-add="endcard"><span class="sw" style="background:${cssBg('night')};color:#fff;font-size:10px">Call to action</span>End card</button><button class="tile" data-add="ph"><span class="sw" style="border:1.5px dashed var(--line2);background:#1d1d22;color:var(--mute);font-size:10px">Your clip</span>Clip placeholder</button></div>
   <p class="note">Cards go after the clip under the playhead.</p>`,
  captions:()=>`${hd('Captions')}<textarea id="script" rows="8" placeholder="Paste your script. Each sentence becomes a caption, timed by its length, from the playhead.">${esc(P.script||'')}</textarea>
-  <div class="f" style="margin-top:6px"><span>Caption style</span><select id="capStyle"><option value="words">Word by word (highlight)</option><option value="caption">Caption box</option><option value="subtitle">Plain subtitle</option></select></div><button class="big" id="bCaps">${ico('cap')}Make captions</button><p class="note">Captions already in that stretch are replaced. Undo brings them back.</p>`,
+  <div class="f" style="margin-top:6px"><span>Caption style</span><select id="capStyle"><option value="words">Word by word (highlight)</option><option value="caption">Caption box</option><option value="subtitle">Plain subtitle</option></select></div><button class="big" id="bCaps">${ico('cap')}Make captions</button><p class="note">Captions already in that stretch are replaced. Undo brings them back.</p>
+  <h3>Auto captions from the sound</h3><p class="note" style="margin-top:0">Listens to the audio and writes captions with every word timed, in the style chosen above. It runs inside the app, so nothing is sent anywhere.</p>
+  <label class="chk"><input type="checkbox" id="acVoice" checked>Voiceovers and recordings</label><label class="chk"><input type="checkbox" id="acClips" checked>Sound in video clips</label><label class="chk"><input type="checkbox" id="acMusic">Music track (songs with words)</label>
+  <button class="big" id="bAutoCap" ${asrBusy?'disabled':''}>Listen and caption</button><p class="note" id="asrStat" style="color:var(--acc2)">${esc(asrMsg)}</p>`,
  tts:()=>{const ed=ttsEdit&&P.audio.find(x=>x.id===ttsEdit),T0=(()=>{if(ed&&ed.tts&&ttsDraft!==ed.id){P.tts={...(P.tts||{}),...ed.tts};ttsDraft=ed.id}if(!ed)ttsDraft=null;return P.tts||{}})();return`${hd('Text to speech')}${ed?`<div class="soon" style="margin-bottom:8px"><b>Editing a voiceover</b><p class="note" style="margin:0">Starts at ${fmt(ed.start)}. Change the words or voice, then press Replace this one. <button class="pbtn" data-ttsnew style="color:var(--acc2);padding:0">Make a new one instead</button></p></div>`:''}<textarea id="ttsText" rows="7" placeholder="Type or paste what the voice should say.">${esc(T0.text??P.script??'')}</textarea>
   <div class="two" style="margin-top:6px"><label class="f"><span>Voice</span><select id="ttsVoice">${VG.map(([g,l])=>`<optgroup label="${g}">${l.map(([k,n])=>`<option value="${k}"${(T0.voice||'af_heart')===k?' selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select></label>
   <label class="f"><span>Speed</span><select id="ttsSpeed">${[[.8,'Slower'],[.9,'A bit slower'],[1,'Normal'],[1.1,'A bit faster'],[1.2,'Faster']].map(([v,n])=>`<option value="${v}"${(T0.speed||1)==v?' selected':''}>${n}</option>`).join('')}</select></label></div>
@@ -1263,6 +1266,7 @@ $('#drawer').addEventListener('click',e=>{
   if(d.pv){pvStyle=d.pv;try{localStorage.setItem('vs-pvbg',pvStyle)}catch(e){}applyPv();renderPanel();return}
   if(d.fmt){snap();P.aspect=d.fmt;setAspect();persist();renderPanel();return}
   if(d.bg){snap();P.bg=d.bg;persist();renderPanel();draw(T);return}
+  if(b.id==='bAutoCap'){b.disabled=true;autoCaptions();return}
   if(b.id==='bCaps'){const s=$('#script').value.trim();if(!s)return status('Paste a script first');snap();P.script=s;const k=$('#capStyle').value;
     const parts=s.replace(/\s+/g,' ').match(/[^.!?]+[.!?]*/g).map(x=>x.trim()).filter(Boolean),ds=parts.map(p=>Math.max(1.4,p.split(' ').length/2.6)),end=T+ds.reduce((a,b)=>a+b,0);
     P.texts=P.texts.filter(x=>!['caption','words','subtitle'].includes(x.preset)||x.start+x.dur<=T||x.start>=end);let t=T;parts.forEach((p,i)=>{P.texts.push(newText(k,t,p,ds[i]));t+=ds[i]});
@@ -1381,7 +1385,7 @@ function colourUI(o,k){const cur=o.filter||'none',G=o.grade||{},K=o.key||{},luts
   <div class="sec">Basic</div><div class="chips" style="margin-bottom:6px">${Object.entries(FILTERS).map(([k2,[n]])=>`<button data-flr="${k2}" class="${cur===k2?'on':''}">${n}</button>`).join('')}</div>${slo(o,'Brightness','adj.bri',-100,100,1,0)}${slo(o,'Hue','adj.hue',-180,180,1,0)}${slo(o,'Blur','adj.blur',0,20,.5,0)}${slo(o,'Vignette','adj.vig',0,100,1,0)}${slo(o,'Grain','adj.grain',0,100,1,0)}
   <div class="sec">LUT</div><div class="two"><select data-f="grade.lut"><option value="">None</option>${luts.map(([id,L])=>`<option value="${id}"${G.lut===id?' selected':''}>${esc(L.name)}</option>`).join('')}</select><button class="ghostb" style="margin:0;height:28px" data-a="lutImport">Import .cube</button></div>${G.lut?slo(o,'Amount','grade.lutAmt',0,100,1,100):''}
   ${media?`<div class="sec">Green screen</div><label class="chk"><input type="checkbox" data-f="key.on"${K.on?' checked':''}>Remove background colour</label>${K.on?`<div class="chips" style="margin:4px 0 6px">${[['green','Green'],['blue','Blue']].map(([c,n])=>`<button data-kc="${c}" class="${(K.col||'green')===c?'on':''}">${n}</button>`).join('')}<label class="chips" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--mute)">Pick <input type="color" data-kpick value="${K.col&&K.col[0]==='#'?K.col:'#20d040'}" style="width:26px;height:20px;padding:0;border:0;background:none"></label></div>${slo(o,'Strength','key.sim',0,100,1,30)}${slo(o,'Softness','key.soft',0,100,1,20)}${slo(o,'Spill','key.spill',0,100,1,60)}`:''}`:''}
-  <div class="rbtns"><button data-a="resetAdj">Reset colour</button></div>`}
+  ${cutUI(o,k)}<div class="rbtns"><button data-a="resetAdj">Reset colour</button></div>`}
 function fxUI(o){const on=FXK.filter(k=>(o.fx||{})[k]>0||(o.fx&&k in o.fx));
   return`<div class="sec">Effects on this ${o.kind==='card'?'card':'clip'}</div>${on.length?`<div class="fxl">${on.map(k=>`<div class="sl"><span>${FXN[k]}</span><input type="range" data-f="fx.${k}" min="0" max="100" step="1" value="${o.fx[k]}" style="--p:${pct(o.fx[k],0,100)}" aria-label="${FXN[k]} amount"><input type="number" data-f="fx.${k}" min="0" max="100" step="1" value="${o.fx[k]}" aria-label="${FXN[k]} value"><button data-fxdel="${k}" aria-label="Remove ${FXN[k]}">✕</button></div>`).join('')}</div>`:'<p class="note" style="margin-top:0">No effects yet.</p>'}
   <button class="ghostb" data-a="fxAdd">Add effects…</button>${on.length?'<div class="rbtns"><button data-a="resetFx">Remove all</button></div>':''}`}
@@ -1501,7 +1505,7 @@ function act(a){
   const o=find(sel);if(!o)return;const k=sel.k,arr=arrOf(k),i=arr.indexOf(o);snap();
   if(a==='del'){arr.splice(i,1);sel=null}
   else if(a==='dup'){const c=clone(o);c.id=uid();if(k!=='clip')c.start=o.start+lenOf(o,k);arr.splice(i+1,0,c);sel={k,id:c.id}}
-  else if(a==='resetTf'){delete o.tf;delete o.kf}else if(a==='resetAdj'){delete o.adj;delete o.grade;delete o.look;delete o.key;o.filter='none'}else if(a==='resetFx'){delete o.fx}else if(a==='freeze'){undo.pop();freezeFrame(o);return}else if(a==='resetWheels'){if(o.grade)for(const q of['lx','ly','lm','gx','gy','gm','nx','ny','nm'])delete o.grade[q]}
+  else if(a==='resetTf'){delete o.tf;delete o.kf}else if(a==='resetAdj'){delete o.adj;delete o.grade;delete o.look;delete o.key;o.filter='none'}else if(a==='resetFx'){delete o.fx}else if(a==='freeze'){undo.pop();freezeFrame(o);return}else if(a==='cutout'){undo.pop();cutOut(o);return}else if(a==='resetWheels'){if(o.grade)for(const q of['lx','ly','lm','gx','gy','gm','nx','ny','nm'])delete o.grade[q]}
   else if(a==='fxAdd'){undo.pop();effTab='fx';panel='effects';renderPanel();return}else if(a==='lutImport'){undo.pop();$('#lutFile').click();return}
   else if(a==='toPh')o.start=T;
   else if(a==='revoice'){undo.pop();const v=$('#rVoice')?.value;if(!v||!o.tts)return;ttsEdit=o.id;P.tts={...(P.tts||{}),...o.tts,voice:v};ttsDraft=o.id;panel='tts';renderPanel();ttsGo();return}
@@ -1632,6 +1636,67 @@ async function fastExport(o,fc){const{cfg,W:W0,H:H0}=fc,acfg=await audioCfg();le
     const fn=o.name+' '+P.aspect.replace(':','x')+' '+H+'p.mp4';
     ask('Your video is ready',fn+' · '+(blob.size/1048576).toFixed(1)+' MB · made in '+fmt(secs).replace(/\.\d$/,'')+(acfg?'':' · No sound: this browser cannot encode audio'),[['Close'],['Save video',()=>saveBlob(blob,fn),1,1]],true)}
   catch(e){console.warn(e);restore();ask('Fast export failed','Falling back to the standard export. ('+(e.message||e)+')',[['Close'],['Use standard export',()=>doExport({...o,slow:true}),1,1]])}}
+
+/* ================= auto captions (speech to text, runs in the app) ================= */
+let asrW=null,asrCb={},asrMsg='',asrBusy=false,asrHas=null;
+async function asrAvailable(){if(asrHas!==null)return asrHas;try{const r=await fetch(new URL('asr.json',location.href),{method:'HEAD',cache:'no-store'});asrHas=r.ok}catch(e){asrHas=false}return asrHas}
+function asrWorker(){if(!asrW){asrW=new Worker(new URL('asr-worker.js',location.href),{type:'module'});
+  asrW.onmessage=e=>{const m=e.data;if(m.type==='progress'){asrSay(m.stage==='download'?`Downloading the speech model (first time only, about 57 MB)… ${Math.round(m.p*100)}%`:m.stage==='start'?'Starting the speech model…':`Listening… ${Math.round(m.p*100)}%`);return}
+    const cb=asrCb[m.id];if(!cb)return;delete asrCb[m.id];m.type==='done'?cb.res(m.words):cb.rej(new Error(m.message))};
+  asrW.onerror=()=>{for(const k in asrCb){asrCb[k].rej(new Error('Speech recognition could not start in this browser'));delete asrCb[k]}asrW=null}}return asrW}
+const asrSay=t=>{asrMsg=t;const e=$('#asrStat');if(e)e.textContent=t};
+const asrRun=pcm=>new Promise((res,rej)=>{const id=uid();asrCb[id]={res,rej};asrWorker().postMessage({type:'run',id,pcm},[pcm.buffer])});
+async function pcm16(mediaId,from,to){const m=media.get(mediaId);const ab=await (await fetch(m.url)).arrayBuffer();const oc=new OfflineAudioContext(1,16000,16000);const b=await oc.decodeAudioData(ab);
+  const d=b.getChannelData(0),a=Math.max(0,Math.floor(from*16000)),e=Math.min(d.length,Math.ceil(to*16000));let out;
+  if(b.numberOfChannels>1){out=new Float32Array(e-a);for(let c=0;c<b.numberOfChannels;c++){const x=b.getChannelData(c);for(let i=a;i<e;i++)out[i-a]+=x[i]/b.numberOfChannels}}else out=d.slice(a,e);return out}
+const CAPDICT={january:'January',february:'February',march:'March',april:'April',may:'May',june:'June',july:'July',august:'August',september:'September',october:'October',november:'November',december:'December',monday:'Monday',tuesday:'Tuesday',wednesday:'Wednesday',thursday:'Thursday',friday:'Friday',saturday:'Saturday',sunday:'Sunday',bentleys:'Bentleys',keyhook:'Keyhook',palace:'Palace',vaultre:'VaultRE',xero:'Xero',auckland:'Auckland',zealand:'Zealand',new:'new',ray:'Ray',white:'white',nz:'NZ',gst:'GST',ird:'IRD',kiwi:'Kiwi',kiwis:'Kiwis',i:'I',"i'm":"I'm","i'll":"I'll","i've":"I've","i'd":"I'd"};
+function capWord(w){const l=w.toLowerCase();return CAPDICT[l]??l}
+function capPhrases(words){const out=[];let cur=[];for(const w of words){const L=cur[cur.length-1];if(cur.length&&(cur.length>=7||w.s-L.e>.45||w.s-cur[0].s>3.4)){out.push(cur);cur=[]}cur.push(w)}if(cur.length)out.push(cur);
+  return out.map(g=>{let t=g.map(w=>capWord(w.w)).join(' ').replace(/\bnew zealand\b/gi,'New Zealand').replace(/\bray white\b/gi,'Ray White');return{s:g[0].s,e:g[g.length-1].e+.15,t:t.charAt(0).toUpperCase()+t.slice(1)}})}
+async function autoCaptions(){if(asrBusy)return;if(!(await asrAvailable()))return asrSay('Auto captions need the speech model files. They are part of the installed GitHub version of Video Studio.');
+  const useV=$('#acVoice')?.checked,useC=$('#acClips')?.checked,useM=$('#acMusic')?.checked,k=$('#capStyle')?.value||'words';layout();
+  const jobs=[];if(useV||useM)for(const a of P.audio)if((a.kind==='voice'&&useV)||(a.kind==='music'&&useM))jobs.push({mediaId:a.mediaId,from:a.in,to:a.out,map:s=>a.start+(s-a.in)});
+  if(useC)for(const c of P.clips)if(c.kind==='media'&&c.type==='video'&&!c.muted)jobs.push({mediaId:c.mediaId,from:c.in,to:c.out,map:s=>c._s+(s-c.in)/spd(c)});
+  if(useC)for(const o of P.overlays)if(o.type==='video'&&(o.volume??0)>0)jobs.push({mediaId:o.mediaId,from:o.in,to:o.out,map:s=>o.start+(s-o.in)});
+  if(!jobs.length)return asrSay('Nothing to listen to. Tick a source that has sound on the timeline.');
+  asrBusy=true;renderPanel();let made=0;const all=[];
+  try{for(let i=0;i<jobs.length;i++){const j=jobs[i];asrSay(`Reading the sound ${i+1} of ${jobs.length}…`);const pcm=await pcm16(j.mediaId,j.from,j.to);if(pcm.length<8000)continue;
+      const words=await asrRun(pcm);for(const w of words)if(!/^(UM|UH|ER|AH|HMM|MM)$/i.test(w.w))all.push({w:w.w,s:j.map(j.from+w.s),e:j.map(j.from+w.e)})}
+    all.sort((a,b)=>a.s-b.s);if(!all.length){asrSay('No speech was found in the sound.');return}
+    snap();const lo=all[0].s,hi=all[all.length-1].e+.3;P.texts=P.texts.filter(x=>!['caption','words','subtitle'].includes(x.preset)||x.start+x.dur<=lo||x.start>=hi);
+    if(k==='words')for(const w of all){P.texts.push(newText('words',+w.s.toFixed(2),capWord(w.w),+Math.max(.25,w.e-w.s).toFixed(2)));made++}
+    else for(const p of capPhrases(all)){P.texts.push(Object.assign(newText(k,+p.s.toFixed(2),p.t,+Math.max(.6,p.e-p.s).toFixed(2)),k==='subtitle'?{pos:'bottom'}:{}));made++}
+    changed();asrSay(`Done: ${all.length} words heard, ${made} captions added. Check names and numbers, then click any caption on the timeline to fix a word.`);status('Auto captions added')}
+  catch(e){asrSay('Could not make captions: '+e.message)}finally{asrBusy=false;const b=$('#bAutoCap');if(b)b.disabled=false}}
+
+/* ================= background removal (person cut-out, runs in the app) ================= */
+const SEGW='seg-worker.js';let segW=null,segCb={},segBusy=null;const segCache=new Map(),segLoading=new Set();
+function segWorker(){if(!segW){segW=new Worker(new URL(SEGW,location.href),{type:'module'});segW.onmessage=e=>{const m=e.data,cb=segCb[m.id];if(!cb)return;delete segCb[m.id];m.error?cb.rej(new Error(m.error)):cb.res(m.mask)};
+  segW.onerror=()=>{for(const k in segCb){segCb[k].rej(new Error('Background removal could not start in this browser'));delete segCb[k]}segW=null}}return segW}
+const segRun=px=>new Promise((res,rej)=>{const id=uid();segCb[id]={res,rej};segWorker().postMessage({id,px},[px.buffer])});
+const segKey=o=>{const m=media.get(o.mediaId);return m&&m.type==='video'?`${o.mediaId}:${(+o.in).toFixed(2)}:${(+o.out).toFixed(2)}`:`${o.mediaId}:img`};
+async function maskBmp(m){const d=new ImageData(320,320);for(let i=0;i<102400;i++){const o=i*4;d.data[o]=d.data[o+1]=d.data[o+2]=255;d.data[o+3]=m[i]}return createImageBitmap(d)}
+async function cutOut(o){if(segBusy)return status('Already cutting out another item');const m=media.get(o.mediaId);if(!m)return;const isV=m.type==='video',FPS=10;
+  const c=document.createElement('canvas');c.width=c.height=320;const g=c.getContext('2d',{willReadFrequently:true});let el=null;
+  if(isV){el=document.createElement('video');el.src=m.url;el.muted=true;el.preload='auto';await once(el,'loadeddata')}
+  const t0=isV?+o.in:0,t1=isV?+o.out:0,n=isV?Math.max(1,Math.ceil((t1-t0)*FPS)):1,raw=new Uint8Array(n*102400),frames=[];segBusy={id:o.id,p:0};renderRight();
+  try{const st=performance.now();for(let i=0;i<n;i++){if(isV){el.currentTime=Math.min(t0+i/FPS,(m.dur||t1)-.01);await once(el,'seeked',4000)}
+      g.drawImage(isV?el:m.el,0,0,320,320);const mk=await segRun(g.getImageData(0,0,320,320).data);raw.set(mk,i*102400);frames.push(await maskBmp(mk));
+      segBusy.p=(i+1)/n;if(i%3===0||i===n-1){const el2=$('#cutProg');if(el2){const left=(performance.now()-st)/(i+1)*(n-i-1)/1000;el2.textContent=`Analysing frame ${i+1} of ${n}${left>2?' · about '+fmt(left).replace(/\.\d$/,'')+' left':''}…`}}}
+    const key=segKey(o);segCache.set(o.id,{key,fps:FPS,t0,frames});
+    try{const gz=await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).blob();await tx_('kv','readwrite',s=>s.put({key,fps:FPS,t0,n,gz},'seg:'+o.id))}catch(e){}
+    snap();o.cut={on:true,key,soft:(o.cut&&o.cut.soft)??20};changed();status('Background removed. Use Softness to smooth the edge')}
+  catch(e){status('Could not remove the background: '+e.message)}finally{segBusy=null;if(el){el.removeAttribute('src');el.load()}renderRight()}}
+async function segLoad(o){if(segLoading.has(o.id))return;segLoading.add(o.id);try{const r=await tx_('kv','readonly',s=>s.get('seg:'+o.id));if(!r||!r.gz)return;
+  const raw=new Uint8Array(await new Response(r.gz.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),frames=[];for(let i=0;i<r.n;i++)frames.push(await maskBmp(raw.subarray(i*102400,(i+1)*102400)));
+  segCache.set(o.id,{key:r.key,fps:r.fps,t0:r.t0,frames});if(!playing)draw(T)}catch(e){}finally{segLoading.delete(o.id)}}
+const cutCv=document.createElement('canvas');
+function applyCut(o,src,sw,sh,lt){const C=segCache.get(o.id);if(!C){segLoad(o);return null}if(C.key!==o.cut.key)return null;const m=media.get(o.mediaId),st=m&&m.type==='video'?(+o.in)+lt:0;
+  const fi=clamp(Math.round((st-C.t0)*C.fps),0,C.frames.length-1),cw=Math.min(sw,1280),ch=Math.max(1,Math.round(sh*cw/sw));if(cutCv.width!==cw||cutCv.height!==ch){cutCv.width=cw;cutCv.height=ch}
+  const g=cutCv.getContext('2d');g.save();g.globalCompositeOperation='copy';g.filter='none';g.drawImage(src,0,0,cw,ch);g.globalCompositeOperation='destination-in';const sf=(o.cut.soft??20)/100*cw*.012;if(sf>.3)g.filter=`blur(${sf.toFixed(1)}px)`;g.drawImage(C.frames[fi],0,0,cw,ch);g.restore();return cutCv}
+function cutUI(o,k){if(k!=='ov')return o.kind==='media'?`<div class="sec">Remove background</div><p class="note" style="margin-top:0">To cut out a person, add this clip as an overlay (Media panel, layered icon) and place it over your background.</p>`:'';
+  const C=o.cut,busy=segBusy&&segBusy.id===o.id,stale=C&&C.key!==segKey(o);
+  return`<div class="sec">Remove background (no green screen)</div>${busy?`<p class="note" id="cutProg" style="color:var(--acc2);margin-top:0">Starting…</p>`:C?`<label class="chk"><input type="checkbox" data-f="cut.on"${C.on?' checked':''}>Background removed</label>${slo(o,'Softness','cut.soft',0,100,1,20)}${stale?'<p class="note" style="color:var(--acc2)">The clip was trimmed since it was analysed. Analyse again so the cut-out lines up.</p>':''}<div class="rbtns"><button data-a="cutout">Analyse again</button></div>`:`<p class="note" style="margin-top:0">Finds the person and hides everything else. Best with one person, clearly lit. Videos are analysed once (about ten frames a second), then it plays and exports normally.</p><div class="rbtns" style="justify-content:flex-start"><button data-a="cutout">Cut out the person</button></div>`}`}
 
 /* ================= misc ================= */
 const loadedF=new Set();

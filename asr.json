@@ -1,0 +1,31 @@
+{
+ "model": "Zipformer transducer, GigaSpeech (k2-fsa/sherpa-onnx, Apache-2.0)",
+ "encoder": {
+  "parts": [
+   "asr-encoder-0.bin",
+   "asr-encoder-1.bin",
+   "asr-encoder-2.bin",
+   "asr-encoder-3.bin",
+   "asr-encoder-4.bin",
+   "asr-encoder-5.bin",
+   "asr-encoder-6.bin"
+  ],
+  "gz": 56505343,
+  "raw": 72850738
+ },
+ "decoder": {
+  "parts": [
+   "asr-decoder.bin"
+  ],
+  "gz": 377788,
+  "raw": 540688
+ },
+ "joiner": {
+  "parts": [
+   "asr-joiner.bin"
+  ],
+  "gz": 203268,
+  "raw": 259417
+ },
+ "tokens": "asr-tokens.txt"
+}
